@@ -1,8 +1,9 @@
-
 name: Update SurfStats Forecast
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 4,10,16,22 * * *"
 
 permissions:
   contents: read
@@ -42,17 +43,6 @@ jobs:
           TILE_COUNT=$(find data/wind_fast/latest -type f -name '*.bin.gz' | wc -l | tr -d ' ')
           echo "Generated tiles: $TILE_COUNT"
           test "$TILE_COUNT" -eq 648
-
-      - name: Verify generated files
-        run: |
-          echo "Current directory:"
-          pwd
-          echo "Wind tile directory:"
-          ls -lah data/wind_fast/latest | head -20
-          echo "Tile count:"
-          find data/wind_fast/latest -type f -name '*.bin.gz' | wc -l
-          echo "Total tile size:"
-          du -sh data/wind_fast/latest
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4

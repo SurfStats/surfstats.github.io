@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 jobs:
   build:
@@ -45,3 +47,65 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: .
+
+
+name: Update SurfStats Forecast
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy xarray cfgrib eccodes requests
+
+      - name: Download latest GFS forecast
+        run: python scripts/download_gfs_wind.py
+
+      - name: Generate wind tiles
+        run: python scripts/build_gfs_wind_tiles_fast.py
+
+      - name: Prepare latest tile directory
+        run: |
+          LATEST_DIR="$(find data/wind_fast -mindepth 1 -maxdepth 1 -type d -name '*z' | sort | tail -n 1)"
+          test -n "$LATEST_DIR"
+          mv "$LATEST_DIR" data/wind_fast/latest
+
+          TILE_COUNT=$(find data/wind_fast/latest -type f -name '*.bin.gz' | wc -l | tr -d ' ')
+          echo "Generated tiles: $TILE_COUNT"
+          test "$TILE_COUNT" -eq 648
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

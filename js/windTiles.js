@@ -7,7 +7,7 @@ const WindTiles = (() => {
 
     // Current test forecast. We will make this dynamic
     // when we automate forecast generation.
-    let baseUrl = "data/wind_fast/20261229_18z/";
+    let baseUrl = "data/wind_fast/latest/";
     const cache = new Map();
     let maxCacheSize = 48;
 

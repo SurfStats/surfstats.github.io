@@ -34,14 +34,25 @@ jobs:
         run: python scripts/build_gfs_wind_tiles_fast.py
 
       - name: Prepare latest tile directory
-        run: |
-          LATEST_DIR="$(find data/wind_fast -mindepth 1 -maxdepth 1 -type d -name '*z' | sort | tail -n 1)"
-          test -n "$LATEST_DIR"
-          mv "$LATEST_DIR" data/wind_fast/latest
+          run: |
+            LATEST_DIR="$(find data/wind_fast -mindepth 1 -maxdepth 1 -type d -name '*z' | sort | tail -n 1)"
+            test -n "$LATEST_DIR"
+            mv "$LATEST_DIR" data/wind_fast/latest
 
-          TILE_COUNT=$(find data/wind_fast/latest -type f -name '*.bin.gz' | wc -l | tr -d ' ')
-          echo "Generated tiles: $TILE_COUNT"
-          test "$TILE_COUNT" -eq 648
+            TILE_COUNT=$(find data/wind_fast/latest -type f -name '*.bin.gz' | wc -l | tr -d ' ')
+            echo "Generated tiles: $TILE_COUNT"
+            test "$TILE_COUNT" -eq 648
+
+      - name: Verify generated files
+        run: |
+          echo "Current directory:"
+          pwd
+          echo "Wind tile directory:"
+          ls -lah data/wind_fast/latest | head -20
+          echo "Tile count:"
+          find data/wind_fast/latest -type f -name '*.bin.gz' | wc -l
+          echo "Total tile size:"
+          du -sh data/wind_fast/latest
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
